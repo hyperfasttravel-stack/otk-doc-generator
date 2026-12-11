@@ -19,6 +19,17 @@
 * **Графика и документы:** HTML5 Canvas API (захват подписи), Blob / Office XML генерация документов Word.
 * **Хранение данных:** `localStorage` (сохранение пользовательских шаблонов и журнала проверок).
 
+## 📸 Скриншоты интерфейса
+
+<p align="center">
+  <img src="screenshots/IMG_20261211_190514.jpg" width="420" />
+  <img src="screenshots/IMG_20261211_190520.jpg" width="420" />
+  <img src="screenshots/IMG_20261211_190523.jpg" width="420" />
+  <img src="screenshots/IMG_20261211_190526.jpg" width="420" />
+  <img src="screenshots/IMG_20261211_190528.jpg" width="420" />
+  <img src="screenshots/IMG_20261211_190531.jpg" width="420" />
+</p>
+
 ## 🚀 Как запустить
 1. Клонируйте репозиторий:
    ```bash
