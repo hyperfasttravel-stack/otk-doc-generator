@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>ОТК-Мастер | Генератор заключений контроля качества</title>
-    <script src="https://unpkg.com"></script>
     <style>
         :root {
             --bg: #0f1318;
@@ -556,79 +555,39 @@
                 </div>
             `;
         }
-        async function downloadWordDoc() {
-            if (!window.docx) {
-                alert('Библиотека Word ещё загружается, попробуйте через 2 секунды.');
-                return;
-            }
-            const { Document, Packer, Paragraph, TextRun, AlignmentType, ImageRun } = window.docx;
-
+        function downloadWordDoc() {
             const num = document.getElementById('inp-num').value || '45-ОТК';
-            const dateStr = formatDateRu(document.getElementById('inp-date').value);
-            const product = document.getElementById('inp-product').value || '';
-            const qty = document.getElementById('inp-qty').value || '';
-            const batch = document.getElementById('inp-batch').value || '';
-            const otkFio = document.getElementById('inp-otk-fio').value || '';
-            const masterFio = document.getElementById('inp-master-fio').value || '';
-            const subTitle = docStatus === 'good' ? 'О ГОДНОСТИ ГОТОВОЙ ПРОДУКЦИИ' : 'О НЕГОДНОСТИ ГОТОВОЙ ПРОДУКЦИИ';
+            const previewClone = document.getElementById('doc-preview').cloneNode(true);
+            previewClone.querySelectorAll('.edit-tpl-icon').forEach(el => el.remove());
 
-            const children = [
-                new Paragraph({
-                    alignment: AlignmentType.RIGHT,
-                    children: [new TextRun({ text: `${tpl.orgHeader}  |  Дата: ${dateStr}`, size: 22, font: "Times New Roman" })]
-                }),
-                new Paragraph({
-                    alignment: AlignmentType.CENTER,
-                    spacing: { before: 240, after: 200 },
-                    children: [new TextRun({ text: `ЗАКЛЮЧЕНИЕ № ${num}\n${subTitle}`, bold: true, size: 28, font: "Times New Roman" })]
-                }),
-                new Paragraph({
-                    spacing: { after: 160 },
-                    children: [new TextRun({ text: `На контроль представлена партия: «${product}» (количество — ${qty}, партия № ${batch}).`, size: 24, font: "Times New Roman" })]
-                })
-            ];
+            const wordHtml = `
+                <html xmlns:o='urn:schemas-microsoft-com:office:office'
+                      xmlns:w='urn:schemas-microsoft-com:office:word'
+                      xmlns='http://w3.org'>
+                <head>
+                    <meta charset="utf-8">
+                    <title>Заключение № ${num}</title>
+                    <style>
+                        @page { size: A4; margin: 20mm 20mm 20mm 20mm; }
+                        body { font-family: 'Times New Roman', serif; font-size: 14pt; line-height: 1.45; color: #000; }
+                        .doc-meta-row { display: flex; justify-content: space-between; border-bottom: 1px solid #000; padding-bottom: 6px; margin-bottom: 16px; font-size: 12pt; }
+                        .doc-header-title { text-align: center; font-weight: bold; font-size: 15pt; margin: 16px 0; text-transform: uppercase; }
+                        .doc-verdict { font-weight: bold; border: 1.5px solid #000; padding: 8px 10px; margin: 14px 0; }
+                        .sign-line { margin-top: 24px; }
+                    </style>
+                </head>
+                <body>${previewClone.innerHTML}</body>
+                </html>
+            `;
 
-            if (docStatus === 'good') {
-                const params = document.getElementById('inp-params').value || '';
-                const p1 = tpl.goodBody1.replace('{params}', params);
-                children.push(
-                    new Paragraph({ children: [new TextRun({ text: tpl.goodIntro, bold: true, size: 24, font: "Times New Roman" })] }),
-                    new Paragraph({ spacing: { before: 100 }, children: [new TextRun({ text: p1, size: 24, font: "Times New Roman" })] }),
-                    new Paragraph({ spacing: { before: 100, after: 200 }, children: [new TextRun({ text: tpl.goodBody2, size: 24, font: "Times New Roman" })] }),
-                    new Paragraph({ spacing: { after: 240 }, children: [new TextRun({ text: tpl.goodVerdict, bold: true, size: 24, font: "Times New Roman" })] })
-                );
-            } else {
-                const defects = (document.getElementById('inp-defects').value || '').split('\n').map(s => s.trim()).filter(Boolean);
-                children.push(new Paragraph({ children: [new TextRun({ text: tpl.badIntro, bold: true, size: 24, font: "Times New Roman" })] }));
-                defects.forEach(d => {
-                    children.push(new Paragraph({ spacing: { before: 60 }, children: [new TextRun({ text: `• ${d}`, size: 24, font: "Times New Roman" })] }));
-                });
-                children.push(
-                    new Paragraph({ spacing: { before: 200, after: 160 }, children: [new TextRun({ text: tpl.badVerdict, bold: true, size: 24, font: "Times New Roman" })] }),
-                    new Paragraph({ children: [new TextRun({ text: "РЕКОМЕНДАЦИИ:", bold: true, size: 24, font: "Times New Roman" })] }),
-                    new Paragraph({ spacing: { before: 80, after: 240 }, children: [new TextRun({ text: tpl.badRecs, size: 24, font: "Times New Roman" })] })
-                );
-            }
-
-            const signChildren = [new TextRun({ text: `${tpl.roleOtk}  ____________________  /${otkFio}/`, size: 24, font: "Times New Roman" })];
-            if (hasSignature) {
-                const sigBase64 = sigCanvas.toDataURL('image/png').split(',')[1];
-                const sigBytes = Uint8Array.from(atob(sigBase64), c => c.charCodeAt(0));
-                signChildren.push(new ImageRun({ data: sigBytes, transformation: { width: 110, height: 34 } }));
-            }
-
-            children.push(
-                new Paragraph({ spacing: { before: 300 }, children: signChildren }),
-                new Paragraph({ spacing: { before: 240 }, children: [new TextRun({ text: `С заключением ознакомлен(а): ${tpl.roleMaster}  ____________________  /${masterFio}/`, size: 24, font: "Times New Roman" })] })
-            );
-
-            const doc = new Document({ sections: [{ children }] });
-            const blob = await Packer.toBlob(doc);
+            const blob = new Blob(['\ufeff', wordHtml], { type: 'application/msword;charset=utf-8' });
             const url = URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = `Заключение_${num}_${docStatus === 'good' ? 'Годен' : 'Брак'}.docx`;
+            a.download = `Заключение_${num}_${docStatus === 'good' ? 'Годен' : 'Брак'}.doc`;
+            document.body.appendChild(a);
             a.click();
+            document.body.removeChild(a);
             URL.revokeObjectURL(url);
         }
 
