@@ -356,7 +356,7 @@
 
                 <div class="actions-bar">
                     <button type="button" class="btn btn-word" onclick="downloadWordDoc()">📄 Скачать Word (.docx)</button>
-                    <button type="button" class="btn btn-print" onclick="window.print()">🖨 Печать А4</button>
+                    <button type="button" class="btn btn-print" onclick="printDoc()">🖨 Печать А4</button>
                     <button type="button" class="btn btn-save-log" onclick="saveToJournal()">💾 Сохранить в журнал смен</button>
                 </div>
             </div>
@@ -559,6 +559,17 @@
             const num = document.getElementById('inp-num').value || '45-ОТК';
             const previewClone = document.getElementById('doc-preview').cloneNode(true);
             previewClone.querySelectorAll('.edit-tpl-icon').forEach(el => el.remove());
+
+            function printDoc() {
+                window.print();
+                setTimeout(() => {
+                    const isInApp = /MAX|WebView|wv/i.test(navigator.userAgent);
+                    if (isInApp) {
+                        alert('Встроенный браузер мессенджера блокирует печать. Нажмите меню (три точки / Поделиться) → «Открыть в браузере» (Safari / Chrome) и повторите печать.');
+                    }
+                }, 500);
+        }
+
 
             const wordHtml = `
                 <html xmlns:o='urn:schemas-microsoft-com:office:office'
