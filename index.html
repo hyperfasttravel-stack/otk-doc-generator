@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>ОТК-Мастер | Генератор заключений контроля качества</title>
+    <script src="https://unpkg.com"></script>
+    <style>
+        :root {
+            --bg: #0f1318;
+            --panel: #171d24;
+            --border: #2a3441;
+            --accent: #00b0ff;
+            --green: #00c853;
+            --red: #ff3d00;
+            --text: #eef2f6;
+            --muted: #8b9bb0;
+        }
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body {
+            margin: 0; padding: 0 0 40px 0;
+            background: var(--bg);
+            color: var(--text);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+        }
+        .topbar {
+            background: #131820;
+            border-bottom: 1px solid var(--border);
+            padding: 14px 18px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky; top: 0; z-index: 100;
+        }
+        .brand { font-weight: 800; font-size: 17px; letter-spacing: 0.4px; display: flex; align-items: center; gap: 8px; }
+        .brand span { color: var(--accent); }
+        .nav-tabs { display: flex; gap: 8px; }
+        .tab-btn {
+            background: rgba(255,255,255,0.05);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            padding: 7px 12px;
+            border-radius: 8px;
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .tab-btn.active {
+            background: rgba(0, 176, 255, 0.16);
+            border-color: var(--accent);
+            color: #fff;
+        }
+
+        .container {
+            max-width: 1120px;
+            margin: 18px auto;
+            padding: 0 16px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 18px;
+        }
+        @media (max-width: 860px) {
+            .container { grid-template-columns: 1fr; }
+        }
+
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--border);
+            border-radius: 14px;
+            padding: 16px;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.35);
+        }
+        .card h3 {
+            margin: 0 0 12px 0;
+            font-size: 15px;
+            color: var(--accent);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .status-toggle {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .st-btn {
+            padding: 12px;
+            border-radius: 10px;
+            border: 1.5px solid var(--border);
+            background: #11161c;
+            color: var(--muted);
+            font-weight: 800;
+            font-size: 14px;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .st-btn.active-good {
+            border-color: var(--green);
+            background: rgba(0, 200, 83, 0.18);
+            color: #69f0ae;
+            box-shadow: 0 0 14px rgba(0, 200, 83, 0.25);
+        }
+        .st-btn.active-bad {
+            border-color: var(--red);
+            background: rgba(255, 61, 0, 0.18);
+            color: #ff8a65;
+            box-shadow: 0 0 14px rgba(255, 61, 0, 0.25);
+        }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .field { margin-bottom: 10px; }
+        .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+        input, textarea, select {
+            width: 100%;
+            padding: 10px 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: #10151b;
+            color: #fff;
+            font-size: 14px;
+            font-family: inherit;
+        }
+        input:focus, textarea:focus { outline: none; border-color: var(--accent); }
+
+        .defect-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+        .d-chip {
+            background: rgba(255, 61, 0, 0.12);
+            border: 1px solid rgba(255, 61, 0, 0.45);
+            color: #ffab91;
+            padding: 5px 9px;
+            border-radius: 6px;
+            font-size: 11.5px;
+            cursor: pointer;
+        }
+        .d-chip:active { transform: scale(0.96); }
+
+        .sig-box {
+            border: 1px dashed var(--accent);
+            border-radius: 8px;
+            background: #ffffff;
+            position: relative;
+            height: 90px;
+            touch-action: none;
+        }
+        canvas#sig-canvas { width: 100%; height: 90px; display: block; border-radius: 8px; cursor: crosshair; }
+        .sig-clear {
+            position: absolute; top: 4px; right: 6px;
+            background: #eee; color: #333; border: 1px solid #ccc;
+            border-radius: 4px; font-size: 11px; padding: 2px 6px; cursor: pointer;
+        }
+
+        .actions-bar {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 12px;
+        }
+        .btn {
+            padding: 12px 14px;
+            border-radius: 10px;
+            border: none;
+            font-weight: 700;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex; align-items: center; justify-content: center; gap: 6px;
+        }
+        .btn:active { transform: scale(0.98); }
+        .btn-word { background: #1976d2; color: #fff; }
+        .btn-print { background: #2e7d32; color: #fff; }
+        .btn-save-log { background: rgba(0, 176, 255, 0.16); color: var(--accent); border: 1px solid var(--accent); grid-column: span 2; }
+
+        /* === ЛИСТ ПРЕДПРОСМОТРА ДОКУМЕНТА (А4) === */
+        .paper-sheet {
+            background: #ffffff;
+            color: #111111;
+            padding: 28px 30px;
+            border-radius: 6px;
+            font-family: 'Times New Roman', Times, serif;
+            font-size: 14.5px;
+            line-height: 1.45;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.6);
+            min-height: 520px;
+        }
+        .doc-header-title {
+            text-align: center;
+            font-weight: bold;
+            font-size: 16px;
+            margin-bottom: 14px;
+            text-transform: uppercase;
+        }
+        .doc-meta-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            margin-bottom: 14px;
+            border-bottom: 1px solid #000;
+            padding-bottom: 6px;
+        }
+        .doc-body p { margin: 0 0 10px 0; text-align: justify; }
+        .doc-verdict {
+            font-weight: bold;
+            margin: 14px 0;
+            padding: 8px 10px;
+            border: 1.5px solid #000;
+        }
+        .doc-signs {
+            margin-top: 28px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+        .sign-line {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 8px;
+        }
+        .sign-underline {
+            flex: 1;
+            border-bottom: 1px solid #000;
+            text-align: center;
+            min-height: 36px;
+            position: relative;
+        }
+        .sign-underline img {
+            max-height: 44px;
+            position: absolute;
+            bottom: -4px;
+            left: 50%;
+            transform: translateX(-50%);
+        }
+        .edit-tpl-icon {
+            cursor: pointer;
+            font-family: Arial, sans-serif;
+            font-size: 12px;
+            background: #e3f2fd;
+            color: #0277bd;
+            padding: 1px 5px;
+            border-radius: 4px;
+            margin-left: 4px;
+        }
+
+        /* Журнал заключений */
+        .journal-wrap { max-width: 900px; margin: 18px auto; padding: 0 16px; display: none; }
+        .stat-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+        .stat-box { background: var(--panel); border: 1px solid var(--border); border-radius: 10px; padding: 12px; text-align: center; }
+        .stat-num { font-size: 22px; font-weight: 800; }
+        .log-item {
+            background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+            padding: 12px 14px; margin-bottom: 8px;
+            display: flex; justify-content: space-between; align-items: center; gap: 10px;
+        }
+
+        /* Режим печати на принтер */
+        @media print {
+            body { background: #fff !important; padding: 0 !important; }
+            .topbar, .form-column, .edit-tpl-icon, .journal-wrap { display: none !important; }
+            .container { display: block !important; margin: 0 !important; padding: 0 !important; max-width: 100% !important; }
+            .paper-sheet { box-shadow: none !important; padding: 10mm 15mm !important; width: 100% !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="topbar">
+        <div class="brand">🏭 <span>ОТК</span>-Мастер</div>
+        <div class="nav-tabs">
+            <button class="tab-btn active" onclick="switchView('editor', this)">📝 Новое заключение</button>
+            <button class="tab-btn" onclick="switchView('journal', this)">🗂 Журнал (<span id="log-count">0</span>)</button>
+        </div>
+    </div>
+
+    <!-- ЭКРАН 1: РЕДАКТОР И БЛАНК -->
+    <div id="view-editor" class="container">
+        <div class="form-column">
+            <div class="card">
+                <h3>1. Статус контроля продукции</h3>
+                <div class="status-toggle">
+                    <button type="button" class="st-btn active-good" id="btn-status-good" onclick="setDocStatus('good')">✅ ГОДЕН</button>
+                    <button type="button" class="st-btn" id="btn-status-bad" onclick="setDocStatus('bad')">⛔ НЕ ГОДЕН (БРАК)</button>
+                </div>
+
+                <div class="grid-2">
+                    <div class="field">
+                        <label>Номер заключения:</label>
+                        <input type="text" id="inp-num" value="45-ОТК" oninput="renderPreview()">
+                    </div>
+                    <div class="field">
+                        <label>Дата оформления:</label>
+                        <input type="date" id="inp-date" oninput="renderPreview()">
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label>Наименование продукции и ГОСТ / ТУ:</label>
+                    <input type="text" id="inp-product" value="Винты М6×20 ГОСТ 17473-80" oninput="renderPreview()">
+                </div>
+
+                <div class="grid-2">
+                    <div class="field">
+                        <label>Объём партии:</label>
+                        <input type="text" id="inp-qty" value="100 шт." oninput="renderPreview()">
+                    </div>
+                    <div class="field">
+                        <label>Номер партии / плавки:</label>
+                        <input type="text" id="inp-batch" value="12345" oninput="renderPreview()">
+                    </div>
+                </div>
+
+                <div id="good-fields">
+                    <div class="field">
+                        <label>Проверенные параметры (переменная часть):</label>
+                        <input type="text" id="inp-params" value="размеры, твёрдость, внешний вид" oninput="renderPreview()">
+                    </div>
+                </div>
+
+                <div id="bad-fields" style="display:none;">
+                    <div class="field">
+                        <label>Быстро добавить типовой дефект:</label>
+                        <div class="defect-chips">
+                            <span class="d-chip" onclick="addDefectPreset('Измеренная твёрдость ниже минимально допустимой по ТУ (фактически 32 HRC вместо 35 HRC).')">+ Твёрдость</span>
+                            <span class="d-chip" onclick="addDefectPreset('Обнаружен скол на резьбе.')">+ Скол резьбы</span>
+                            <span class="d-chip" onclick="addDefectPreset('Нарушена комплектность изделия.')">+ Комплектность</span>
+                            <span class="d-chip" onclick="addDefectPreset('Обнаружен дефект поверхности (риска), влияющий на посадку.')">+ Риска / поверхность</span>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label>Выявленные несоответствия (каждый пункт с новой строки):</label>
+                        <textarea id="inp-defects" rows="4" oninput="renderPreview()">У трёх винтов измеренная твёрдость ниже минимально допустимой по ТУ (фактически 32 HRC вместо 35 HRC).
+У одного винта обнаружен скол на резьбе.</textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top:14px;">
+                <h3>2. Подписанты и электронная подпись</h3>
+                <div class="grid-2">
+                    <div class="field">
+                        <label>ФИО представителя ОТК:</label>
+                        <input type="text" id="inp-otk-fio" value="И.П. Петров" oninput="renderPreview()">
+                    </div>
+                    <div class="field">
+                        <label>ФИО мастера смены:</label>
+                        <input type="text" id="inp-master-fio" value="А.С. Иванов" oninput="renderPreview()">
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label>Подпись контролёра ОТК (распишитесь пальцем или мышкой):</label>
+                    <div class="sig-box">
+                        <canvas id="sig-canvas"></canvas>
+                        <button type="button" class="sig-clear" onclick="clearSignature()">Очистить</button>
+                    </div>
+                </div>
+
+                <div class="actions-bar">
+                    <button type="button" class="btn btn-word" onclick="downloadWordDoc()">📄 Скачать Word (.docx)</button>
+                    <button type="button" class="btn btn-print" onclick="window.print()">🖨 Печать А4</button>
+                    <button type="button" class="btn btn-save-log" onclick="saveToJournal()">💾 Сохранить в журнал смен</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ПРАВАЯ КОЛОНКА: ЖИВОЙ ПРЕДПРОСМОТР БЛАНКА А4 -->
+        <div class="preview-column">
+            <div style="font-size:12px; color:var(--muted); margin-bottom:8px; display:flex; justify-content:space-between;">
+                <span>📄 Предпросмотр документа (нажмите ✏️ для правки шаблона)</span>
+                <span onclick="resetTemplates()" style="color:var(--accent); cursor:pointer;">Сбросить шаблон</span>
+            </div>
+            <div class="paper-sheet" id="doc-preview"></div>
+        </div>
+    </div>
+
+    <!-- ЭКРАН 2: ЖУРНАЛ ЗАКЛЮЧЕНИЙ -->
+    <div id="view-journal" class="journal-wrap">
+        <div class="stat-cards">
+            <div class="stat-box">
+                <div class="stat-num" id="st-total" style="color:#fff;">0</div>
+                <div style="font-size:12px; color:var(--muted);">Всего проверок</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-num" id="st-good" style="color:#69f0ae;">0</div>
+                <div style="font-size:12px; color:var(--muted);">Принято (Годен)</div>
+            </div>
+            <div class="stat-box">
+                <div class="stat-num" id="st-bad" style="color:#ff8a65;">0</div>
+                <div style="font-size:12px; color:var(--muted);">Забраковано</div>
+            </div>
+        </div>
+        <div id="journal-list"></div>
+    </div>
+
+    <script>
+        const DEFAULT_TPL = {
+            orgHeader: "ОТДЕЛ ТЕХНИЧЕСКОГО КОНТРОЛЯ (ОТК)",
+            goodIntro: "По результатам контроля установлено:",
+            goodBody1: "Все контролируемые параметры ({params}) соответствуют требованиям ГОСТ, ТУ предприятия и конструкторской документации.",
+            goodBody2: "Отклонений от технологических параметров (погрешностей измерений) не выявлено.\nКомплектность соблюдена.",
+            goodVerdict: "ВЫВОД: продукция соответствует установленным требованиям и признаётся годной к реализации/поставке.",
+            badIntro: "По результатам контроля выявлены следующие несоответствия:",
+            badVerdict: "ВЫВОД: продукция не соответствует установленным требованиям.",
+            badRecs: "1. Отделить партию от годной, изолировать (поместить в изолятор брака).\n2. Направить на доработку (устранить выявленные дефекты).\n3. Если доработки не планируется — оформить акт о браке и решить вопрос об утилизации.",
+            roleOtk: "Начальник ОТК",
+            roleMaster: "Мастер смены"
+        };
+
+        let tpl = JSON.parse(localStorage.getItem('otk_tpl_v1') || 'null') || { ...DEFAULT_TPL };
+        let docStatus = 'good';
+        let journal = JSON.parse(localStorage.getItem('otk_journal_v1') || '[]');
+
+        document.getElementById('inp-date').valueAsDate = new Date();
+
+        function switchView(viewName, btn) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            document.getElementById('view-editor').style.display = viewName === 'editor' ? 'grid' : 'none';
+            document.getElementById('view-journal').style.display = viewName === 'journal' ? 'block' : 'none';
+            if (viewName === 'journal') renderJournal();
+        }
+
+        function setDocStatus(status) {
+            docStatus = status;
+            document.getElementById('btn-status-good').className = 'st-btn' + (status === 'good' ? ' active-good' : '');
+            document.getElementById('btn-status-bad').className = 'st-btn' + (status === 'bad' ? ' active-bad' : '');
+            document.getElementById('good-fields').style.display = status === 'good' ? 'block' : 'none';
+            document.getElementById('bad-fields').style.display = status === 'bad' ? 'block' : 'none';
+
+            const numInp = document.getElementById('inp-num');
+            if (status === 'bad' && numInp.value === '45-ОТК') numInp.value = '46-ОТК';
+            if (status === 'good' && numInp.value === '46-ОТК') numInp.value = '45-ОТК';
+            renderPreview();
+        }
+
+        function addDefectPreset(text) {
+            const ta = document.getElementById('inp-defects');
+            const cur = ta.value.trim();
+            ta.value = cur ? (cur + '\n' + text) : text;
+            renderPreview();
+        }
+
+        function editTpl(key, label) {
+            const next = prompt(`Изменить постоянный текст шаблона («${label}»):`, tpl[key]);
+            if (next === null || !next.trim()) return;
+            tpl[key] = next.trim();
+            localStorage.setItem('otk_tpl_v1', JSON.stringify(tpl));
+            renderPreview();
+        }
+
+        function resetTemplates() {
+            if (!confirm('Вернуть стандартные формулировки шаблона?')) return;
+            tpl = { ...DEFAULT_TPL };
+            localStorage.setItem('otk_tpl_v1', JSON.stringify(tpl));
+            renderPreview();
+        }
+
+        // Рисование живой подписи пальцем/мышкой
+        const sigCanvas = document.getElementById('sig-canvas');
+        const sigCtx = sigCanvas.getContext('2d');
+        let isDrawingSig = false;
+        let hasSignature = false;
+
+        function resizeSigCanvas() {
+            const rect = sigCanvas.getBoundingClientRect();
+            sigCanvas.width = rect.width || 300;
+            sigCanvas.height = 90;
+                      sigCtx.strokeStyle = '#0d2b6b';
+            sigCtx.lineWidth = 2.2;
+            sigCtx.lineCap = 'round';
+        }
+        setTimeout(resizeSigCanvas, 100);
+
+        function getSigPos(e) {
+            const rect = sigCanvas.getBoundingClientRect();
+            const touch = e.touches ? e.touches[0] : e;
+            return { x: touch.clientX - rect.left, y: touch.clientY - rect.top };
+        }
+
+        sigCanvas.addEventListener('mousedown', e => { isDrawingSig = true; hasSignature = true; const p = getSigPos(e); sigCtx.beginPath(); sigCtx.moveTo(p.x, p.y); });
+        sigCanvas.addEventListener('mousemove', e => { if (!isDrawingSig) return; const p = getSigPos(e); sigCtx.lineTo(p.x, p.y); sigCtx.stroke(); renderPreview(); });
+        window.addEventListener('mouseup', () => { isDrawingSig = false; });
+
+        sigCanvas.addEventListener('touchstart', e => { isDrawingSig = true; hasSignature = true; const p = getSigPos(e); sigCtx.beginPath(); sigCtx.moveTo(p.x, p.y); }, { passive: true });
+        sigCanvas.addEventListener('touchmove', e => { if (!isDrawingSig) return; const p = getSigPos(e); sigCtx.lineTo(p.x, p.y); sigCtx.stroke(); renderPreview(); }, { passive: true });
+        window.addEventListener('touchend', () => { isDrawingSig = false; });
+
+        function clearSignature() {
+            sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+            hasSignature = false;
+            renderPreview();
+        }
+
+        function formatDateRu(isoStr) {
+            if (!isoStr) return '';
+            const [y, m, d] = isoStr.split('-');
+            return `${d}.${m}.${y} г.`;
+        }
+
+        function renderPreview() {
+            const num = document.getElementById('inp-num').value || '***';
+            const dateStr = formatDateRu(document.getElementById('inp-date').value);
+            const product = document.getElementById('inp-product').value || '***';
+            const qty = document.getElementById('inp-qty').value || '***';
+            const batch = document.getElementById('inp-batch').value || '***';
+            const otkFio = document.getElementById('inp-otk-fio').value || '***';
+            const masterFio = document.getElementById('inp-master-fio').value || '***';
+            const sigDataUrl = hasSignature ? sigCanvas.toDataURL('image/png') : '';
+
+            const subTitle = docStatus === 'good' ? 'О ГОДНОСТИ ГОТОВОЙ ПРОДУКЦИИ' : 'О НЕГОДНОСТИ ГОТОВОЙ ПРОДУКЦИИ';
+            let bodyHtml = '';
+
+            if (docStatus === 'good') {
+                const params = document.getElementById('inp-params').value || 'контролируемые параметры';
+                const p1 = tpl.goodBody1.replace('{params}', params);
+                bodyHtml = `
+                    <p><b>${tpl.goodIntro}</b> <span class="edit-tpl-icon" onclick="editTpl('goodIntro', 'Вводная фраза')">✏️</span></p>
+                    <p>${p1} <span class="edit-tpl-icon" onclick="editTpl('goodBody1', 'Текст соответствия')">✏️</span></p>
+                    <p style="white-space:pre-line;">${tpl.goodBody2} <span class="edit-tpl-icon" onclick="editTpl('goodBody2', 'Дополнительный текст')">✏️</span></p>
+                    <div class="doc-verdict">${tpl.goodVerdict} <span class="edit-tpl-icon" onclick="editTpl('goodVerdict', 'Вывод о годности')">✏️</span></div>
+                `;
+            } else {
+                const defects = (document.getElementById('inp-defects').value || '')
+                    .split('\n').map(s => s.trim()).filter(Boolean)
+                    .map(s => `<li>${s}</li>`).join('');
+                bodyHtml = `
+                    <p><b>${tpl.badIntro}</b> <span class="edit-tpl-icon" onclick="editTpl('badIntro', 'Вводная фраза брака')">✏️</span></p>
+                    <ul style="margin:6px 0 10px 18px; padding:0;">${defects || '<li>Несоответствия не указаны</li>'}</ul>
+                    <div class="doc-verdict">${tpl.badVerdict} <span class="edit-tpl-icon" onclick="editTpl('badVerdict', 'Вывод о браке')">✏️</span></div>
+                    <p><b>РЕКОМЕНДАЦИИ:</b></p>
+                    <p style="white-space:pre-line;">${tpl.badRecs} <span class="edit-tpl-icon" onclick="editTpl('badRecs', 'Рекомендации при браке')">✏️</span></p>
+                `;
+            }
+
+            document.getElementById('doc-preview').innerHTML = `
+                <div class="doc-meta-row">
+                    <span>${tpl.orgHeader} <span class="edit-tpl-icon" onclick="editTpl('orgHeader', 'Шапка отдела')">✏️</span></span>
+                    <span>Дата: ${dateStr}</span>
+                </div>
+                <div class="doc-header-title">ЗАКЛЮЧЕНИЕ № ${num}<br>${subTitle}</div>
+                <div class="doc-body">
+                    <p>На контроль представлена партия: «<b>${product}</b>» (количество — ${qty}, партия № ${batch}).</p>
+                    ${bodyHtml}
+                </div>
+                <div class="doc-signs">
+                    <div class="sign-line">
+                        <span>${tpl.roleOtk} <span class="edit-tpl-icon" onclick="editTpl('roleOtk', 'Должность ОТК')">✏️</span></span>
+                        <div class="sign-underline">${sigDataUrl ? `<img src="${sigDataUrl}">` : ''}</div>
+                        <span>/${otkFio}/</span>
+                    </div>
+                    <div class="sign-line">
+                        <span>С заключением ознакомлен(а): ${tpl.roleMaster} <span class="edit-tpl-icon" onclick="editTpl('roleMaster', 'Должность мастера')">✏️</span></span>
+                        <div class="sign-underline"></div>
+                        <span>/${masterFio}/</span>
+                    </div>
+                </div>
+            `;
+        }
+        async function downloadWordDoc() {
+            if (!window.docx) {
+                alert('Библиотека Word ещё загружается, попробуйте через 2 секунды.');
+                return;
+            }
+            const { Document, Packer, Paragraph, TextRun, AlignmentType, ImageRun } = window.docx;
+
+            const num = document.getElementById('inp-num').value || '45-ОТК';
+            const dateStr = formatDateRu(document.getElementById('inp-date').value);
+            const product = document.getElementById('inp-product').value || '';
+            const qty = document.getElementById('inp-qty').value || '';
+            const batch = document.getElementById('inp-batch').value || '';
+            const otkFio = document.getElementById('inp-otk-fio').value || '';
+            const masterFio = document.getElementById('inp-master-fio').value || '';
+            const subTitle = docStatus === 'good' ? 'О ГОДНОСТИ ГОТОВОЙ ПРОДУКЦИИ' : 'О НЕГОДНОСТИ ГОТОВОЙ ПРОДУКЦИИ';
+
+            const children = [
+                new Paragraph({
+                    alignment: AlignmentType.RIGHT,
+                    children: [new TextRun({ text: `${tpl.orgHeader}  |  Дата: ${dateStr}`, size: 22, font: "Times New Roman" })]
+                }),
+                new Paragraph({
+                    alignment: AlignmentType.CENTER,
+                    spacing: { before: 240, after: 200 },
+                    children: [new TextRun({ text: `ЗАКЛЮЧЕНИЕ № ${num}\n${subTitle}`, bold: true, size: 28, font: "Times New Roman" })]
+                }),
+                new Paragraph({
+                    spacing: { after: 160 },
+                    children: [new TextRun({ text: `На контроль представлена партия: «${product}» (количество — ${qty}, партия № ${batch}).`, size: 24, font: "Times New Roman" })]
+                })
+            ];
+
+            if (docStatus === 'good') {
+                const params = document.getElementById('inp-params').value || '';
+                const p1 = tpl.goodBody1.replace('{params}', params);
+                children.push(
+                    new Paragraph({ children: [new TextRun({ text: tpl.goodIntro, bold: true, size: 24, font: "Times New Roman" })] }),
+                    new Paragraph({ spacing: { before: 100 }, children: [new TextRun({ text: p1, size: 24, font: "Times New Roman" })] }),
+                    new Paragraph({ spacing: { before: 100, after: 200 }, children: [new TextRun({ text: tpl.goodBody2, size: 24, font: "Times New Roman" })] }),
+                    new Paragraph({ spacing: { after: 240 }, children: [new TextRun({ text: tpl.goodVerdict, bold: true, size: 24, font: "Times New Roman" })] })
+                );
+            } else {
+                const defects = (document.getElementById('inp-defects').value || '').split('\n').map(s => s.trim()).filter(Boolean);
+                children.push(new Paragraph({ children: [new TextRun({ text: tpl.badIntro, bold: true, size: 24, font: "Times New Roman" })] }));
+                defects.forEach(d => {
+                    children.push(new Paragraph({ spacing: { before: 60 }, children: [new TextRun({ text: `• ${d}`, size: 24, font: "Times New Roman" })] }));
+                });
+                children.push(
+                    new Paragraph({ spacing: { before: 200, after: 160 }, children: [new TextRun({ text: tpl.badVerdict, bold: true, size: 24, font: "Times New Roman" })] }),
+                    new Paragraph({ children: [new TextRun({ text: "РЕКОМЕНДАЦИИ:", bold: true, size: 24, font: "Times New Roman" })] }),
+                    new Paragraph({ spacing: { before: 80, after: 240 }, children: [new TextRun({ text: tpl.badRecs, size: 24, font: "Times New Roman" })] })
+                );
+            }
+
+            const signChildren = [new TextRun({ text: `${tpl.roleOtk}  ____________________  /${otkFio}/`, size: 24, font: "Times New Roman" })];
+            if (hasSignature) {
+                const sigBase64 = sigCanvas.toDataURL('image/png').split(',')[1];
+                const sigBytes = Uint8Array.from(atob(sigBase64), c => c.charCodeAt(0));
+                signChildren.push(new ImageRun({ data: sigBytes, transformation: { width: 110, height: 34 } }));
+            }
+
+            children.push(
+                new Paragraph({ spacing: { before: 300 }, children: signChildren }),
+                new Paragraph({ spacing: { before: 240 }, children: [new TextRun({ text: `С заключением ознакомлен(а): ${tpl.roleMaster}  ____________________  /${masterFio}/`, size: 24, font: "Times New Roman" })] })
+            );
+
+            const doc = new Document({ sections: [{ children }] });
+            const blob = await Packer.toBlob(doc);
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `Заключение_${num}_${docStatus === 'good' ? 'Годен' : 'Брак'}.docx`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function saveToJournal() {
+            const entry = {
+                id: Date.now(),
+                num: document.getElementById('inp-num').value,
+                date: formatDateRu(document.getElementById('inp-date').value),
+                product: document.getElementById('inp-product').value,
+                qty: document.getElementById('inp-qty').value,
+                batch: document.getElementById('inp-batch').value,
+                status: docStatus
+            };
+            journal.unshift(entry);
+            localStorage.setItem('otk_journal_v1', JSON.stringify(journal));
+            updateJournalCount();
+            alert(`✅ Заключение № ${entry.num} сохранено в журнал смен!`);
+        }
+
+        function updateJournalCount() {
+            document.getElementById('log-count').innerText = journal.length;
+        }
+
+        function renderJournal() {
+            const total = journal.length;
+            const good = journal.filter(j => j.status === 'good').length;
+            const bad = journal.filter(j => j.status === 'bad').length;
+            document.getElementById('st-total').innerText = total;
+            document.getElementById('st-good').innerText = good;
+            document.getElementById('st-bad').innerText = bad;
+
+            const box = document.getElementById('journal-list');
+            if (total === 0) {
+                box.innerHTML = '<div style="text-align:center; color:var(--muted); padding:20px;">Журнал пока пуст. Сохраните первое заключение.</div>';
+                return;
+            }
+            box.innerHTML = journal.map(j => `
+                <div class="log-item">
+                    <div>
+                        <div style="font-weight:bold; font-size:14px;">
+                            ${j.status === 'good' ? '✅' : '⛔'} Заключение № ${j.num} <span style="color:var(--muted); font-weight:normal; font-size:12px;">(${j.date})</span>
+                        </div>
+                        <div style="font-size:13px; color:#ccc; margin-top:3px;">${j.product} — ${j.qty} (Партия № ${j.batch})</div>
+                    </div>
+                    <button class="tab-btn" style="color:#ff8a65;" onclick="deleteLogItem(${j.id})">✖</button>
+                </div>
+            `).join('');
+        }
+
+        function deleteLogItem(id) {
+            journal = journal.filter(j => j.id !== id);
+            localStorage.setItem('otk_journal_v1', JSON.stringify(journal));
+            updateJournalCount();
+            renderJournal();
+        }
+
+        renderPreview();
+        updateJournalCount();
+    </script>
+</body>
+</html>
+
