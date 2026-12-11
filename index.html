@@ -555,21 +555,20 @@
                 </div>
             `;
         }
+        function printDoc() {
+            window.print();
+            setTimeout(() => {
+                const isInApp = /MAX|WebView|wv/i.test(navigator.userAgent);
+                if (isInApp) {
+                    alert('Встроенный браузер мессенджера блокирует печать. Нажмите меню (три точки / Поделиться) → «Открыть в браузере» (Safari / Chrome) и повторите печать.');
+                }
+            }, 500);
+        }
+
         function downloadWordDoc() {
             const num = document.getElementById('inp-num').value || '45-ОТК';
             const previewClone = document.getElementById('doc-preview').cloneNode(true);
             previewClone.querySelectorAll('.edit-tpl-icon').forEach(el => el.remove());
-
-            function printDoc() {
-                window.print();
-                setTimeout(() => {
-                    const isInApp = /MAX|WebView|wv/i.test(navigator.userAgent);
-                    if (isInApp) {
-                        alert('Встроенный браузер мессенджера блокирует печать. Нажмите меню (три точки / Поделиться) → «Открыть в браузере» (Safari / Chrome) и повторите печать.');
-                    }
-                }, 500);
-        }
-
 
             const wordHtml = `
                 <html xmlns:o='urn:schemas-microsoft-com:office:office'
