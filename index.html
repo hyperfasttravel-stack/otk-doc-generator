@@ -409,7 +409,7 @@
         let docStatus = 'good';
         let journal = JSON.parse(localStorage.getItem('otk_journal_v1') || '[]');
 
-        document.getElementById('inp-date').valueAsDate = new Date();
+        document.getElementById('inp-date').value = new Date().toISOString().slice(0, 10);
 
         function switchView(viewName, btn) {
             document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
@@ -460,14 +460,15 @@
         let isDrawingSig = false;
         let hasSignature = false;
 
-        function resizeSigCanvas() {
-            const rect = sigCanvas.getBoundingClientRect();
-            sigCanvas.width = rect.width || 300;
-            sigCanvas.height = 90;
-                      sigCtx.strokeStyle = '#0d2b6b';
-            sigCtx.lineWidth = 2.2;
-            sigCtx.lineCap = 'round';
-        }
+function resizeSigCanvas() {
+    const rect = sigCanvas.getBoundingClientRect();
+    sigCanvas.width = rect.width || 300;
+    sigCanvas.height = 90;
+    sigCtx.strokeStyle = '#0d2b6b';
+    sigCtx.lineWidth = 2.2;
+    sigCtx.lineCap = 'round';
+    hasSignature = false;
+}
         setTimeout(resizeSigCanvas, 100);
 
         function getSigPos(e) {
@@ -555,15 +556,14 @@
                 </div>
             `;
         }
-        function printDoc() {
-            window.print();
-            setTimeout(() => {
-                const isInApp = /MAX|WebView|wv/i.test(navigator.userAgent);
-                if (isInApp) {
-                    alert('Встроенный браузер мессенджера блокирует печать. Нажмите меню (три точки / Поделиться) → «Открыть в браузере» (Safari / Chrome) и повторите печать.');
-                }
-            }, 500);
-        }
+function printDoc() {
+    const isInApp = /MAX|WebView|wv/i.test(navigator.userAgent);
+    if (isInApp) {
+        alert('Встроенный браузер мессенджера блокирует печать. Нажмите меню (три точки / Поделиться) → «Открыть в браузере» (Safari / Chrome) и повторите печать.');
+        return;
+    }
+    window.print();
+}
 
         function downloadWordDoc() {
             const num = document.getElementById('inp-num').value || '45-ОТК';
@@ -601,21 +601,24 @@
             URL.revokeObjectURL(url);
         }
 
-        function saveToJournal() {
-            const entry = {
-                id: Date.now(),
-                num: document.getElementById('inp-num').value,
-                date: formatDateRu(document.getElementById('inp-date').value),
-                product: document.getElementById('inp-product').value,
-                qty: document.getElementById('inp-qty').value,
-                batch: document.getElementById('inp-batch').value,
-                status: docStatus
-            };
-            journal.unshift(entry);
-            localStorage.setItem('otk_journal_v1', JSON.stringify(journal));
-            updateJournalCount();
-            alert(`✅ Заключение № ${entry.num} сохранено в журнал смен!`);
-        }
+function saveToJournal() {
+    const entry = {
+        id: Date.now(),
+        num: document.getElementById('inp-num').value,
+        date: formatDateRu(document.getElementById('inp-date').value),
+        product: document.getElementById('inp-product').value,
+        qty: document.getElementById('inp-qty').value,
+        batch: document.getElementById('inp-batch').value,
+        status: docStatus,
+        sig: hasSignature ? sigCanvas.toDataURL('image/png') : '',
+        otkFio: document.getElementById('inp-otk-fio').value,
+        masterFio: document.getElementById('inp-master-fio').value
+    };
+    journal.unshift(entry);
+    localStorage.setItem('otk_journal_v1', JSON.stringify(journal));
+    updateJournalCount();
+    alert(`✅ Заключение № ${entry.num} сохранено в журнал смен!`);
+}
 
         function updateJournalCount() {
             document.getElementById('log-count').innerText = journal.length;
@@ -659,4 +662,3 @@
     </script>
 </body>
 </html>
-
